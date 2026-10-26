@@ -1,0 +1,11 @@
+streamlit
+pandas
+openpyxl
+python-docx
+reportlab
+Pillow
+rapidfuzz
+argon2-cffi
+pyotp
+pytest
+pytest-cov
