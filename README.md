@@ -1,137 +1,68 @@
-# Smart Major
+# Smart Major | School Administration System
 
-Aplicação administrativa escolar em **Python + Streamlit + SQLite**. Este projeto foi
-**construído do zero** nesta sessão, seguindo o Prompt Mestre fornecido — não havia uma
-aplicação Smart Major real preexistente para inspecionar/preservar. A pasta `modulos/`
-foi criada vazia (com README) para receber, no futuro, os robôs reais do diário
-eletrônico sem alterações no restante da arquitetura.
+**Modular Python and Streamlit prototype for school administrative workflows, SQLite persistence and role-based access.**
 
-## Estrutura
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-storage-003B57?logo=sqlite&logoColor=white)
 
-```
-smart_major/
-├── app.py                 # navegação principal, bootstrap, login
-├── autenticacao_ui.py      # tela de Cadastro de Funcionários (usa autenticacao/)
-├── administracao_ui.py     # tela de Administração (usa administracao/)
-├── modulos/                 # reservado para robôs legados do diário eletrônico
-├── autenticacao/             # pessoas, vínculos, contas, login, sessões, bootstrap do Master
-├── administracao/             # catálogo de módulos, permissões, auditoria
-├── arquivo_passivo/            # espelho digital do arquivo físico (Anexo A)
-├── folha_ponto/                 # motor de 7 modelos, calendário versionado, emissão
-├── almoxarifado/                  # base inicial: cadastrar + consultar/editar
-├── common/                         # paths e timezone compartilhados
-├── dados_privados/                  # bancos, backups, artefatos (NUNCA versionado)
-└── requirements.txt
-```
+## Overview
 
-## Instalação (Mac/Linux)
+Built as a new prototype, not an integration with an existing institutional Smart Major system. It separates authentication, authorization, administrative functions and domain modules. The legacy electronic-diary automation directory is a placeholder.
+
+## Modules
+
+| Path | Responsibility |
+|---|---|
+| `app.py`, `autenticacao_ui.py`, `administracao_ui.py` | Navigation, employee account and administration UI |
+| `autenticacao/` | People, accounts, login, sessions, administrator bootstrap |
+| `administracao/` | Module catalog, permissions and audit |
+| `arquivo_passivo/` | Digital archive workflow |
+| `folha_ponto/` | Seven timesheet layouts, versioned calendar and generation |
+| `almoxarifado/` | Inventory registration and editing |
+| `modulos/` | Placeholder for future integrations |
+| `common/` | Shared paths and timezone |
+| `dados_privados/` | Local databases, backups and artifacts; never commit |
+
+## Quick start
 
 ```bash
-cd /caminho/para/smart_major
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -q
+```
+
+On Windows, create the environment with `py -3.11 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`.
+
+Before first login, create the initial administrator once using a strong local password:
+
+```bash
+SMART_MAJOR_BOOTSTRAP_SENHA="replace-with-strong-local-password" \
+  python -m autenticacao.bootstrap_master --nome "Your Name" --login "your.login"
 python -m streamlit run app.py
 ```
 
-## Instalação (Windows PowerShell)
+After login, use the administration UI to assign permissions. A second administrator bootstrap attempt is rejected by the database.
 
-```powershell
-cd C:\caminho\para\smart_major
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m pytest -q
-python -m streamlit run app.py
-```
+## Security configuration
 
-## Primeiro acesso: bootstrap do Master
+For password-reset email, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` locally. Missing configuration must not be reported as a successful email delivery.
 
-Antes do primeiro login, crie o usuário Master (uma única vez; uma segunda tentativa
-é recusada pelo próprio banco):
+Session tokens are generated with `secrets.token_urlsafe` and stored as digests. Never expose the private data directory or real student/employee records. A network tunnel such as ngrok does not replace authentication or access control.
 
-```bash
-SMART_MAJOR_BOOTSTRAP_SENHA="defina-uma-senha-forte-local" \
-  python -m autenticacao.bootstrap_master --nome "Seu Nome" --login "seu.login"
-```
+## Recorded validation
 
-No Windows PowerShell:
+The prior checkpoint documented 63 passing tests: authentication (10), administration (8), digital archive (25), timesheets (10) and inventory (10). Dependency consistency, HTTP 200 startup, SQLite administrator persistence and rejection of repeated bootstrap were also documented. These are historical results; rerun the tests to confirm the current state.
 
-```powershell
-$env:SMART_MAJOR_BOOTSTRAP_SENHA = "defina-uma-senha-forte-local"
-python -m autenticacao.bootstrap_master --nome "Seu Nome" --login "seu.login"
-```
+## Known limitations
 
-Depois do bootstrap, acesse `app.py` pelo navegador e faça login com o login/senha
-definidos. A partir daí, use a tela **Administração** para conceder permissões aos
-demais módulos para outras contas.
+- The seven timesheet layouts are unofficial structural prototypes; institutional templates are required for fidelity.
+- MFA/TOTP enrollment and validation are not implemented.
+- Real SMTP delivery and ngrok deployment are unverified.
+- Legacy diary automation is not integrated.
+- Automated browser interaction tests are not included; prior UI verification was limited to startup and bootstrap.
 
-## Configuração de e-mail (SMTP) para redefinição de senha
+This is a portfolio prototype, not a validated institutional system. No repository-wide license has been confirmed.
 
-Defina estas variáveis de ambiente antes de iniciar o Streamlit (um arquivo `.env`
-local e não versionado é uma opção, com `python-dotenv` se desejar):
-
-```
-SMTP_HOST=smtp.exemplo.org
-SMTP_PORT=587
-SMTP_USER=usuario@exemplo.org
-SMTP_PASSWORD=************
-SMTP_FROM=naoresponda@exemplo.org
-```
-
-**Se essas variáveis não estiverem definidas, o sistema informa um erro explícito ao
-administrador — nunca finge que o e-mail de redefinição foi enviado.**
-
-## ngrok
-
-O ngrok é apenas o túnel de rede. **Não é mecanismo de autenticação.** Não publique a
-aplicação via ngrok antes de validar login/permissões em ambiente controlado, e nunca
-exponha `dados_privados/` pela internet.
-
-## Segredo de sessão
-
-As sessões usam tokens aleatórios (`secrets.token_urlsafe`) com digest armazenado no
-banco — não há segredo de assinatura HMAC externo a configurar nesta versão.
-
-## Testes
-
-```bash
-python -m pytest -q
-```
-
-Resultado real nesta sessão: **63 testes, 63 aprovados, 0 falharam, 0 pulados.**
-Cobertura: autenticação (10), administração (8), Arquivo Passivo — os 24 cenários do
-capítulo 15 do Anexo A + 1 extra (25), Folha de Ponto (10), Almoxarifado (10).
-
-## Pendências explícitas (não implementadas ou não validadas)
-
-1. **Fidelidade visual dos 7 modelos de Folha de Ponto** — os layouts atuais são
-   protótipos estruturais rotulados "NÃO OFICIAL". Depende do recebimento das
-   planilhas-modelo institucionais reais (Reeducandos, Amigos Voluntários,
-   Administrativo 6h/8h, Diretor, Federais/SIAPE, Professores frente/verso).
-2. **MFA (TOTP) do Master** — `pyotp` está instalado, mas o enrolamento/validação
-   não foi implementado nesta etapa. Não considerar MFA ativo em produção.
-3. **Envio real de e-mail SMTP** — implementado e testado quanto ao fluxo de token,
-   mas o envio real depende de um servidor SMTP institucional configurado; não foi
-   testado contra um servidor real nesta sessão.
-4. **Pasta `modulos/`** — vazia; não há robôs legados reais para integrar/testar
-   nesta sessão, porque o aplicativo Smart Major real não existia neste ambiente.
-5. **Integração com ngrok** — não configurada/testada nesta sessão (ferramenta
-   externa ao código Python).
-6. **Interface Streamlit** — exercitada manualmente apenas via verificação de que o
-   servidor inicia e responde (HTTP 200) e que o bootstrap do Master funciona de
-   ponta a ponta contra o banco real; não há testes automatizados de interação de UI
-   (cliques, formulários) nesta entrega — apenas testes de unidade/integração dos
-   serviços por trás da UI.
-
-## O que foi efetivamente testado e aprovado nesta sessão
-
-- `python -m pip check` — sem conflitos de dependências.
-- `python -m pytest -q` — 63/63 aprovados (ver lista de módulos acima).
-- `python -m streamlit run app.py` — iniciado com sucesso, respondeu HTTP 200.
-- `python -m autenticacao.bootstrap_master` — executado de ponta a ponta contra um
-  banco SQLite real; conta Master persistida e confirmada via consulta SQL direta;
-  segunda tentativa de bootstrap corretamente recusada.
+[Author: Jacques Belmont](https://github.com/jacquesbelmont)
